@@ -98,7 +98,7 @@ Before building, consult the repository's specialized skills:
    node scripts/new-extension.mjs --kind <downloader|scraper|scraper-pack> --name <Name> --domain <domain> --title "<Title>"
    ```
 3. **Implement**:
-   - For downloaders: Inherit `CoveExtensionBase, IDownloaderProvider`. Stream to `host.TempDirectory`, report progress `0..100`, and return `Inline*Metadata`.
+   - For downloaders: Inherit `CoveExtensionBase, IDownloaderProvider`. Stream to `host.TempDirectory`, report progress `0..100`, and return `Inline*Metadata`. Return **video** results through `MediaFinalizer.CompleteVideoAsync(...)` (Cove media output spec: faststart MP4, H.264/HEVC `hvc1`, AAC, lossless); mark gallery/image/audio results `// media-spec: not video (...)`. `DownloaderConformanceTests` enforces this.
    - For scrapers: Inherit `CoveExtensionBase, IScraperProvider` or write YAML rules. Clean text, parse ISO dates (`yyyy-MM-dd`), and populate studio fallback.
 4. **Offline Tests**:
    - Use `FakeDownloaderHost` (`MapHtml`, `MapJson`, `MapBytes`) in `tests/KariDownloads.Tests/<Name>Tests.cs`.

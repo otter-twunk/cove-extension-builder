@@ -171,6 +171,15 @@ while ((read = await contentStream.ReadAsync(buffer, ct)) > 0)
 }
 ```
 
+In kari-downloads, use `DownloaderUtilities.DownloadToTempFileAsync` for this, then finish the video through the media output spec step (it reports "Completed download." at 100 %):
+
+```csharp
+return await MediaFinalizer.CompleteVideoAsync(new DownloaderResult(
+    LocalPath: Path.GetFileName(localPath),
+    OriginalFilename: originalFileName,
+    InlineVideoMetadata: scrapedVideo), host, FfmpegLocator.Resolve(_configuration, ExtensionId), ct);
+```
+
 ### Archetype B: External Binary Delegation (`Divert = true`)
 For services where an external tool (e.g. `yt-dlp` or `ffmpeg`) handles token generation or segmented streams, return `Divert = true` in `DownloaderUrlMatch`. Cove delegates execution to the external runtime while maintaining progress hooks.
 
@@ -179,6 +188,7 @@ For multi-image photo sets, download individual images into a temporary folder a
 ```csharp
 var zipPath = Path.Combine(host.TempDirectory, $"{galleryCode}.zip");
 ZipFile.CreateFromDirectory(imagesDir, zipPath);
+// media-spec: not video (gallery result, MediaFinalizer applies to video only)
 return new DownloaderResult(
     LocalPath: zipPath,
     OriginalFilename: $"{galleryCode}.zip",
