@@ -98,3 +98,22 @@ The publisher automatically:
 1. Computes SHA256 and uploads `<id>-<version>.zip` + `<id>-<version>.zip.sha256` to the versioned release.
 2. Ensures the rolling `latest` prerelease exists (`prerelease: true`, so it never masks real releases).
 3. Merges the extension entry into `latest-manifest.json` and atomically replaces `<id>-latest.zip`, `<id>-latest.zip.sha256`, and `latest-manifest.json`.
+
+---
+
+## 4. End-to-End Release & Local Cache Sync Checklist
+
+Because in-app `ExtensionUpdater` defaults to the local package cache (`C:\Users\harls\Server\cove-data\extension-packages`) rather than polling Gitea directly on every check, a complete release has four steps:
+
+1. **Bump & Verify**: Increment `version` in `extensions/<Name>/extension.json` (at least a patch bump `0.0.1`) and run `npm run verify`.
+2. **Commit, Tag & Push**: Commit to `main`, create `<tagPrefix>v<version>` (matching `extensions/catalog.json`), and push both `HEAD` and the tag to `origin`.
+3. **Monitor Gitea Actions**: Confirm `Build and Release Extensions` succeeds and updates both the versioned release and rolling `latest`:
+   ```powershell
+   gt run list -R gitea-admin/kari-downloads --no-input
+   ```
+   *(Manual `workflow_dispatch` on `build.yml` is only needed when republishing rolling `latest` without pushing a new tag.)*
+4. **Sync the Local Cove Package Cache**: Pull the newly published `latest` assets into `C:\Users\harls\Server\cove-data\extension-packages`:
+   ```powershell
+   & 'C:\Users\harls\Server\cove-stack\scripts\Sync-ExtensionPackages.ps1' -SourceId 'kari-downloads-gitea'
+   ```
+   After sync completes, click **Check All / Refresh** in Cove's **Extension Updater** to install the new version immediately.
