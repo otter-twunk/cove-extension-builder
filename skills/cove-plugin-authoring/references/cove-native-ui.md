@@ -301,18 +301,29 @@ export async function fetchStats() {
 Import standard host primitives from `@cove/runtime/components`:
 
 ### Essential Layout & Display
-- **`MediaDetailLayout`**: Responsive detail page shell (`title`, `backLabel`, `onGoBack`, `backAlternative`, sidebar tabs).
-- **`DetailListToolbar`**: Full-featured list toolbar (search, sort, filter dialog, view modes, selection).
+- **`MediaDetailLayout`**: Responsive detail page shell (`title`, `backLabel`, `onGoBack`, `backAlternative`, sidebar tabs; Cove 1.9.0+ adds optional `eyebrow` label above the title and `headerDetails` under the subtitle).
+- **`DetailListToolbar`**: Full-featured list toolbar (search, sort, filter dialog, view modes, selection). Filter criterion definitions can set `hiddenInSfwMode: true` in Cove 1.9.0+.
 - **`DetailListPagination`**: Independent list paginator with ARIA accessibility and page-clamp correction.
 - **`EntityMedia`**: Host boundary for rendering primary entity media with override support.
 - **`GroupItemFeed`**: Infinite-scrolling mixed-media feed for groups.
 - **`NarrativeText`**: Interface preference-aware description/bio rendering with safe Markdown support.
 - **`useDocumentTitle(title)`**: Updates browser tab title dynamically (`<title> | <page> | Cove`).
 - **`useMarkdownRenderingEnabled()`**: Checks if user enabled Markdown rendering in Interface settings.
-- **`VideoPlayer`**: Reusable video player with `onSeekRegister` and `onPlaybackControlRegister`.
+- **`useVideoQueue()`** *(Cove 1.9.0+)*: Open a list of videos as the host video-page queue behind the queue panel and previous/next controls, label it, read its videos/current item, and update display metadata without replacing the queue.
+- **`VideoPlayer`**: Reusable video player with `onSeekRegister`, `onPlaybackControlRegister`, and *(Cove 1.9.0+)* `faceOverlayDefault` plus per-face `displayName` for X-ray labels.
 - **Audio primitives**: `AudioPlayer`, `AudioTile`, `AUDIO_CRITERIA`, `AUDIO_SORT_OPTIONS`.
 - **Entity pickers**: `EntityReferenceSelector`, `EntityReferenceMultiSelector`.
 - **Rating badges**: `InteractiveRating`, `RatingBadge`, `RatingField`.
+
+---
+
+## 8b. Video Engine Overrides (`video.engine`, Cove 1.9.0+)
+
+Extensions can replace the browser `<video>` element while preserving Cove's native player chrome, controls, captions (including SRT→WebVTT), and fallback behavior:
+- Register via `UIManifestBuilder.OverrideComponent("video.engine", ...)` (`VIDEO_ENGINE_TARGET` from `@cove/extension-sdk`).
+- Attach a static `videoEngine: VideoEngineCapabilities` descriptor (`streams: ("direct" | "transcode-mp4" | "hls")[]`, optional `directFormats: "any" | string[]`, and optional `features: { pictureInPicture?, airplay?, vr? }`).
+- Forward `VideoEngineProps` to a custom element/component exposing the `<video>`-compatible `VideoEngineElement` surface (`play`, `pause`, `load`, `currentTime`, `duration`, `textTracks`, `<source>` / `<track>` handling). Cove automatically falls back to native `<video>` for unsupported streams or decode failures.
+- WebAssembly (`.wasm`) extension assets are served with the `application/wasm` streaming MIME type automatically in Cove 1.9.0+.
 
 ---
 

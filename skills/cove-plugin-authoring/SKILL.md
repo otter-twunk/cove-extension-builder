@@ -35,7 +35,7 @@ Consult the specialized references in this skill before and during authoring:
 
 ### Local Official Documentation & Upstream Sources
 - Official documentation site sources: `/Users/kari/cove-dev/upstream/docs-site/src/content/docs/docs/developer/`
-- Cove host source contracts: `/Users/kari/cove-dev/upstream/cove/src/` (`Cove.Sdk`, `Cove.Plugins`, `Cove.Core` `v1.8.0`+)
+- Cove host source contracts: `/Users/kari/cove-dev/upstream/cove/src/` (`Cove.Sdk`, `Cove.Plugins`, `Cove.Core` `v1.9.0`+)
 - Real-world UI extensions: `/Users/kari/cove-dev/upstream/cove-extensions-ui/extensions/`
 - Real-world background job & ML extensions: `/Users/kari/cove-dev/upstream/AI.Extensions/extensions/`
 - Real-world recommendation & filter extensions: `/Users/kari/cove-dev/upstream/recommendations/extensions/`
@@ -54,6 +54,10 @@ Determine which host capabilities the extension needs:
 | In-app User Guide articles | `extension.json` `featureGuides` array, schemaVersion 1 | [references/cove-native-ui.md#9](references/cove-native-ui.md) |
 | Personal dashboard widget | `IUIExtension`, `AddDashboardWidget`, `DashboardWidgetProps` | [references/cove-native-ui.md#4](references/cove-native-ui.md) |
 | WebXR immersive VR playback | `@cove/runtime/webxr` (`startImmersiveVideo`, `getImmersiveVrSupport`) | [references/cove-native-ui.md#6](references/cove-native-ui.md) |
+| Custom video playback engine (1.9.0+) | `OverrideComponent("video.engine", ...)` (`VIDEO_ENGINE_TARGET`, `VideoEngineCapabilities`) | [references/cove-native-ui.md#8b](references/cove-native-ui.md) |
+| Video queue integration (1.9.0+) | `useVideoQueue` from `@cove/runtime/components` | [references/cove-native-ui.md#8](references/cove-native-ui.md) |
+| Face review/undo providers (1.9.0+) | `IFaceMergeUndoer`, `IFaceReviewEvidenceProvider`, `IFaceLinkImpactProvider`, `performer.faces-linked` | [references/cove-api-surface.md#12](references/cove-api-surface.md) |
+| Host asset generation (1.9.0+) | `IGenerateService` | [references/cove-api-surface.md#12](references/cove-api-surface.md) |
 | Custom backend HTTP endpoints | `IApiExtension` (`MapEndpoints`, `RequireCovePermission`) | [references/cove-api-surface.md#2](references/cove-api-surface.md) |
 | Role permissions for settings | `IPermissionContributor` (`ContributePermissions`) | [references/cove-api-surface.md#3](references/cove-api-surface.md) |
 | Server-side content policies | `IContentPolicyContributor` (`ContributePolicies`) | [references/cove-api-surface.md#3](references/cove-api-surface.md) |

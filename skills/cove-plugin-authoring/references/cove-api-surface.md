@@ -1,6 +1,6 @@
 # Cove API Surface & Backend Extension Reference
 
-This reference covers the backend extension contracts, DI lifecycles, and host APIs in Cove (`Cove.Sdk`, `Cove.Plugins`, and `Cove.Core` `v1.7.0`+), as implemented in the upstream host and deployed across native desktop applications (Windows/macOS native app desktop host) and containerized environments.
+This reference covers the backend extension contracts, DI lifecycles, and host APIs in Cove (`Cove.Sdk`, `Cove.Plugins`, and `Cove.Core` `v1.9.0`+, ABI-compatible with `1.8.0`), as implemented in the upstream host and deployed across native desktop applications (Windows/macOS native app desktop host) and containerized environments.
 
 ---
 
@@ -121,7 +121,16 @@ The global MVC permission filter does not wrap minimal APIs. Use conventions fro
 - `.RequireCovePermission(PermissionMode mode, params string[] permissions)`: Supports `PermissionMode.Any` or `PermissionMode.All`.
 - `.RequireCoveEntityAccess(string entityKind, string routeValueName, string? permission = null)`: Validates entity permission against the positive integer route value (respecting role content rules).
 - `.AllowWithoutCovePermission()`: Explicitly permits any authenticated Cove session without checking role permissions.
-- `.AllowCoveAnonymous()`: Explicitly permits anonymous calls (e.g. initial external auth redirects).
+- `.AllowCoveAnonymous()`: Explicitly permits anonymous calls (e.g. webhooks, OAuth callbacks, public images).
+
+> [!IMPORTANT]
+> **Cove 1.9.0+ default-authenticated enforcement:** When security is enabled, any extension minimal-API endpoint that declares **no** Cove authorization convention now automatically requires an authenticated principal and returns **HTTP `401 Unauthorized`** to anonymous callers (in both default-deny modes). Always attach an explicit policy (`.RequireCovePermission(...)`, `.AllowWithoutCovePermission()`, or `.AllowCoveAnonymous()` for intentionally public endpoints).
+
+### Port-Scoped Auth Cookies, Proxy Trust & Read-Only FFmpeg Paths (Cove 1.9.0 / 1.9.1+)
+- **Port-scoped cookies (`AuthCookieNames`):** Sign-in cookies now include the request port (`cove_access_token_<port>`, `cove_external_login_binding_<port>`) so multiple Cove instances on different ports of the same host do not clobber each other's sessions. Extensions must never hardcode `cove_access_token`; rely on `ICurrentPrincipalAccessor` / ASP.NET Core auth and `@cove/runtime/api` `extensionFetch`.
+- **Owner account at first start:** Cove 1.9.0+ creates the Owner account at first start without a password when auth is off (`ICurrentPrincipalAccessor.Current.UserId` resolves to the owner; `IUserService.OwnerExistsAsync` stays `false` until a password is set). Loopback extensions minting ephemeral tokens via `ITokenService.CreateApiTokenAsync` should verify the selected admin/owner user has auth/password configured (`HasPassword`) before assuming token authentication will succeed.
+- **Read-only FFmpeg/FFprobe paths:** `PUT /api/system/config` ignores `ffmpegPath` and `ffprobePath`; environment variables `COVE__FfmpegPath` and `COVE__FfprobePath` take precedence over `cove-config.json`. Read resolved paths from injected `CoveConfiguration`.
+- **Query timeouts & system status:** Database command timeouts return **HTTP `504` `{ "code": "QUERY_TIMEOUT" }`** (distinct from `503 DATABASE_UNAVAILABLE`). `GET /api/system/status` exposes `sfwMode` and `requestTimeoutSeconds`; `GET /api/system/stats` supports `?includeFileTotals=false`, reports `estimatedCounts` for ≥1M-row tables, and pairs with `GET /api/system/stats/files`.
 
 ### OpenAPI Discovery & Swagger UI (`/openapi/v1.json`, `/swagger`)
 Starting in Cove 1.8.0, every Cove instance (including production builds) automatically serves:
@@ -412,6 +421,7 @@ Event routing in Cove uses canonical `noun.verb` identifiers:
 - `audio.created`, `audio.updated`, `audio.deleted` (legacy wire `audiocreated` forwarded automatically)
 - `text.created`, `text.updated`, `text.deleted` (legacy wire `textcreated` forwarded automatically)
 - `rating.created`, `rating.updated`, `rating.deleted` (carries `userId`, `aspect`, `value` in `Data["entity"]`)
+- `performer.faces-linked` (Cove 1.9.0+: emitted immediately after face-to-performer links are saved via single link, batch link, suggestion acceptance, or performer merge)
 
 ```csharp
 using Cove.Plugins;
@@ -450,6 +460,8 @@ Extensions can inject standard host interfaces into DI:
 | `ITextDocumentRepository`| Text documents (`FindAsync`, `FindIdsAsync`, `AggregateAsync`) |
 | `ISegmentRepository` | Video segments (`FindAsync`, `AggregateAsync`, `DoubleCriterion`) |
 | `IFaceRepository` | Faces (`FindAsync`, detection relations, appearances) |
+| `IFaceMergeUndoer` / `IFaceReviewEvidenceProvider` / `IFaceLinkImpactProvider` | Cove 1.9.0+ face-extension provider contracts enabling undoable merges, grouped/held face review evidence (`canGroupSuggestions`, `canReviewHeldFaces`), and targeted suggestion refresh on link changes |
+| `IGenerateService` | Cove 1.9.0+ host media-asset generation service exposed to extensions |
 | `IVideoShotService` | Video shot sets, cuts, frames, and edit versions |
 | `ISegmentSpanCacheInvalidator` | Invalidation of raw and projected segment caches |
 | `IVideoFileMaintenanceService` | Primary file reassignment and duplicate deletion |
