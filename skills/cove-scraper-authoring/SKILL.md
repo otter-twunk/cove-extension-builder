@@ -30,7 +30,8 @@ Inspect the target site's raw server response (`curl -sL -A "Mozilla/5.0 ..." <u
    3. **Embedded JSON State**: `__NEXT_DATA__`, `window.__INITIAL_STATE__`, player setup JSON.
    4. **Semantic XPath / DOM**: Stable IDs, `itemprop` attributes, `/models/` or `/tags/` anchor `href` patterns.
    5. **JSON API Endpoints**: Direct REST or GraphQL endpoints derived from the URL slug or ID.
-3. **Anti-Bot / Age-Gate Requirements**: Check if the site requires an age-verification cookie (e.g. `age_verified=1`) or `Referer` / `User-Agent` header.
+3. **Title & Multi-Page Verification**: Always inspect **at least 3–5 live pages** (including both recent and older items, plus channel/performer pages) and list all `<h1>` and `<title>` tags. Many tube sites place a site tagline in `<header><h1>...</h1></header>`; filter out boilerplate header titles and build an ordered title fallback chain (`<main><h1>` → non-boilerplate `<h1>` → stripped `<title>` → `og:title` → description pattern) so a missing container or alternate layout never yields a blank or generic title.
+4. **Anti-Bot / Age-Gate Requirements**: Check if the site requires an age-verification cookie (e.g. `age_verified=1`) or `Referer` / `User-Agent` header.
 
 ### Step 2: Architecture Decision (Compiled C# vs Native YAML Pack)
 
@@ -71,6 +72,7 @@ node scripts/new-extension.mjs \
 - Inherit from `CoveExtensionBase, IScraperProvider`. Do **not** override metadata properties (`Id`, `Name`, `Version`, etc.) — `CoveExtensionBase` populates them from `extension.json`.
 - Capture `IServiceProvider` in `InitializeAsync(IServiceProvider services, CancellationToken ct = default)` and obtain `HttpClient` via `_services?.GetService<IHttpClientFactory>()?.CreateClient(Id)`.
 - Use `ScraperUtilities.ExtractStructuredMetadata(html, DefaultStudioName)` to automatically parse JSON-LD + OpenGraph + meta tags, then layer site-specific regex/DOM selectors for any remaining fields (`PerformerNames`, `TagNames`, `Code`, `Date`, `ProductionDate`, `StudioName`, `Director`).
+- In `ScrapeVideoAsync`: scan `request.Input.Url` **and** every entry in `request.Input.Urls` (not just `FirstOrDefault()`) to find the first supported URL. If no supported URL is present and `ScraperCapabilities.ByName` is declared, fall back to `SearchVideosAsync(request.Input.Title)` and scrape the best matching candidate page rather than returning `null`.
 - Always normalize dates to ISO `yyyy-MM-dd` via `ScraperUtilities.NormalizeIsoDate(...)`.
 - Honor request destination rules via `request.Permissions.AllowNetworkHosts`.
 - Always provide a `StudioName` fallback so scraped scenes are attributable in Cove.
