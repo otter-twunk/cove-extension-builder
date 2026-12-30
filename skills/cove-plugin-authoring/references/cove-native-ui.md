@@ -170,6 +170,19 @@ public sealed class MyExtension : CoveExtensionBase, IUIExtension
 > [!NOTE]
 > Asset bundle paths are declared in `extension.json` (`jsBundle` and `cssBundle`), which the host resolves automatically. Avoid relying on `WithJsBundle`/`WithCssBundle` in code as packaging configuration.
 
+### Icons (`extension.json` `icons` & Full Lucide Support, Cove `1.9.1-dev.268`+)
+- **Lucide icons everywhere:** `Pages`, `Tabs`, `SettingsTabs`, and `Actions` accept any [Lucide icon](https://lucide.dev/icons/) name (uppercase letters and missing hyphens are accepted). Unknown or omitted icons fall back to `plug` in Settings and `puzzle` elsewhere (detail tabs without an icon use their page default).
+- **Custom package SVG icons:** Declare a package-relative map in `extension.json`:
+  ```json
+  {
+    "icons": {
+      "default": "icons/my-tool.svg",
+      "queue": "icons/queue.svg"
+    }
+  }
+  ```
+  Reference them with `Icon: "extension:queue"` (case-sensitive). Leaving `Icon` unset uses `default` when declared; `default` does not replace an unknown name or missing file. Cove paints only the SVG shape in the current text color—use a simple shape with a square `viewBox` (rendered at 12–16px).
+
 ---
 
 ## 4. Personal Dashboard Widgets (`UIDashboardWidgetContribution`)
@@ -244,8 +257,9 @@ export function MyWidgetEditor({
 
 ### Detail & Card Slots
 - Detail actions: `video-detail-actions`, `performer-detail-actions`, `studio-detail-actions`, `tag-detail-actions`, `gallery-detail-actions`, `group-detail-actions`.
+- Detail-page list slots *(Cove `1.9.1-dev.268`+)*: `<list-key>-detail-list-toolbar-end` (end of the toolbar of a list inside a detail page) and `<list-key>-detail-list-row` (full-width row below that toolbar). Valid `<list-key>` values are the saved-filter modes: `videos`, `images`, `galleries`, `audios`, `texts`, `performers`, `studios`, `groups`, `rawsegments`, and `groupitems`. Context receives `{ listKey, filter, onFilterChange, totalCount }` (not the parent entity).
 - Card regions: `video-card-content`, `tag-card-footer`, `performer-card-footer`, `studio-card-footer`.
-- List toolbar ends: `list-page-toolbar-end`, `<page-key>-list-toolbar-end`.
+- List toolbar ends & rows: `list-page-toolbar-end`, `<page-key>-list-toolbar-end`, `<page-key>-list-row`.
 
 ---
 
